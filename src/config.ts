@@ -33,7 +33,7 @@ export const CODE_LINES = [
 export const COUNTER_START = 14442;
 
 /** Final call to action. */
-export const CREATE_URL = '#'; // where "Create yours" links to
+export const CREATE_URL = 'https://github.com/yousuf-graphics-lab/I-Love-You'; // where "Create yours" links to
 export const SHARE_TITLE = 'I love you, in 60 languages';
 
 /**
