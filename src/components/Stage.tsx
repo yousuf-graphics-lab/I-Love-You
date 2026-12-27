@@ -10,7 +10,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 /**
  * Full-viewport stage: canvas text cloud → portrait, plus the camera pull-back,
  * light rays, grain, floating language labels and the closing CTA.
- * The area excludes the bottom code panel (see --panel-h in index.css).
+ * Fills the whole viewport.
  */
 export default function Stage() {
   const areaRef = useRef<HTMLDivElement>(null);
@@ -75,7 +75,7 @@ export default function Stage() {
   const boxStyle = { left: box.x, top: box.y, width: box.w, height: box.h };
 
   return (
-    <div ref={areaRef} className="absolute inset-x-0 top-0 bottom-[var(--panel-h)] overflow-hidden">
+    <div ref={areaRef} className="absolute inset-0 overflow-hidden">
       {/* Camera: a slow pull-back from a slightly tight frame */}
       <motion.div
         className="absolute inset-0"
