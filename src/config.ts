@@ -20,10 +20,6 @@ export const INTRO_SUBTITLE = 'he wrote “I love you” in 60 languages and it 
 /** Overlay that appears once the portrait is clear. */
 export const OVERLAY_TEXT = 'until it became you';
 
-/** Final call to action. */
-export const CREATE_URL = 'https://github.com/yousuf-graphics-lab/I-Love-You'; // where "Create yours" links to
-export const SHARE_TITLE = 'I love you, in 60 languages';
-
 /**
  * Timeline.
  * introEndMs: ms after page load when the intro hands off to the stage.
@@ -33,6 +29,5 @@ export const TIMING = {
   introEndMs: 7600,
   portraitRevealS: 11.4, // when the photo fades in and the cloud fades out
   overlayAtMs: 12000,
-  ctaAtMs: 17000,
   labelsStopAtMs: 13000,
 } as const;

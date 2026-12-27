@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LANGUAGES } from '../data/languages';
 import { OVERLAY_TEXT, PORTRAIT_ALT, PORTRAIT_SRC, TIMING } from '../config';
 import { TextPortraitEngine, portraitBox } from '../lib/particleEngine';
-import Cta from './Cta';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -22,7 +21,6 @@ export default function Stage() {
   const [aspect, setAspect] = useState(3 / 4);
   const [overlay, setOverlay] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [cta, setCta] = useState(false);
 
   // Track the visible stage size and keep the engine in step with it.
   useEffect(() => {
@@ -60,7 +58,6 @@ export default function Stage() {
 
       timers.push(window.setTimeout(() => setOverlay(true), TIMING.overlayAtMs));
       timers.push(window.setTimeout(() => setRevealed(true), TIMING.portraitRevealS * 1000));
-      timers.push(window.setTimeout(() => setCta(true), TIMING.ctaAtMs));
     })();
 
     return () => {
@@ -145,8 +142,6 @@ export default function Stage() {
           </motion.p>
         )}
       </AnimatePresence>
-
-      <AnimatePresence>{cta && <Cta />}</AnimatePresence>
     </div>
   );
 }

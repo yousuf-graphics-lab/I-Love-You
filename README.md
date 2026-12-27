@@ -27,4 +27,4 @@ Use a portrait only of someone who has agreed to be shown. The repo ships with a
 
 - `src/lib/particleEngine.ts` — canvas text cloud: pre-rendered glowing sprites, orbit → portrait morph
 - `src/components/Stage.tsx` — camera pull-back, portrait with bloom/grain/vignette, overlay text, labels
-- `src/components/Intro.tsx`, `Cta.tsx`, `MusicToggle.tsx`
+- `src/components/Intro.tsx`, `MusicToggle.tsx`
