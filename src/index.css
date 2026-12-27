@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Height of the bottom code panel. The stage sits above it. */
+:root {
+  --panel-h: 38dvh;
+  color-scheme: dark;
+}
+@media (min-width: 768px) {
+  :root {
+    --panel-h: 232px;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #000;
+}
+body {
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  font-family: 'Cormorant Garamond', 'Noto Serif', Georgia, serif;
+}
+
+/* Warm gold gradient for romantic display text */
+.gold-text {
+  background-image: linear-gradient(180deg, #fff6dc 0%, #f2cf85 45%, #b98535 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.glow-text {
+  text-shadow: 0 0 24px rgba(233, 170, 80, 0.45);
+}
+.breathe {
+  animation: breathe 6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    text-shadow: 0 0 18px rgba(233, 170, 80, 0.35);
+  }
+  50% {
+    text-shadow: 0 0 40px rgba(233, 170, 80, 0.75);
+  }
+}
+
+/* Film grain: a noise tile whose position steps, so it reads as analogue. */
+.grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { background-position: 0 0; }
+  25% { background-position: -40px 20px; }
+  50% { background-position: 30px -30px; }
+  75% { background-position: -20px 40px; }
+  100% { background-position: 0 0; }
+}
+
+.vignette {
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.85) 100%);
+}
