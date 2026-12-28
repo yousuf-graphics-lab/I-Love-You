@@ -69,149 +69,255 @@ export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return out;
 }
 
-/** n petals arranged in a perfect circle (keeps every bed symmetrical). */
-function ring(n: number, radius: number, y: number, size: V3, offset = 0): THREE.BufferGeometry[] {
+/** Darkens the base and brightens the top, so each flower reads as a 3D form. */
+export function shadeVertical(g: THREE.BufferGeometry, low = 0.55, high = 1.0): THREE.BufferGeometry {
+  g.computeBoundingBox();
+  const bb = g.boundingBox!;
+  const y0 = bb.min.y;
+  const span = Math.max(1e-6, bb.max.y - bb.min.y);
+  const pos = g.attributes.position;
+  const col = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.min(1, Math.max(0, (pos.getY(i) - y0) / span));
+    const f = low + (high - low) * t;
+    col.setXYZ(i, col.getX(i) * f, col.getY(i) * f, col.getZ(i) * f);
+  }
+  col.needsUpdate = true;
+  return g;
+}
+
+/** Ring of n petals around the centre. Each petal is an ellipsoid pointing outward. */
+function ring(
+  n: number,
+  radius: number,
+  y: number,
+  size: V3,
+  offset = 0,
+  color = '#ffffff',
+  seg: [number, number] = [5, 4],
+): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   for (let i = 0; i < n; i++) {
     const a = offset + (i / n) * Math.PI * 2;
-    out.push(part(sph(5, 4), [Math.sin(a) * radius, y, Math.cos(a) * radius], a, size));
+    out.push(part(sph(seg[0], seg[1]), [Math.sin(a) * radius, y, Math.cos(a) * radius], a, size, color));
   }
   return out;
 }
 
 const pts = (list: [number, number][]) => list.map(([x, y]) => new THREE.Vector2(x, y));
 
-// ---------- Head geometries (all built around the origin, stem top at y = 0) ----------
-
 const roseHead = () =>
-  merge([
-    part(sph(5, 4), [0, 0.035, 0], 0, [0.05, 0.045, 0.05], '#f4e6ea'),
-    ...ring(5, 0.036, 0.03, [0.045, 0.036, 0.05], 0.2),
-    ...ring(5, 0.07, 0.016, [0.05, 0.03, 0.06]),
-    ...ring(5, 0.1, 0.0, [0.055, 0.022, 0.07], 0.5),
-  ]);
+  shadeVertical(
+    merge([
+      part(sph(5, 4), [0, 0.04, 0], 0, [0.042, 0.04, 0.042], '#b98a94'), // deep core
+      ...ring(5, 0.032, 0.034, [0.04, 0.032, 0.048], 0.2, '#f6e4ea'), // tight inner curl
+      ...ring(6, 0.06, 0.024, [0.05, 0.03, 0.062], 0.0, '#ffffff', [5, 4]),
+      ...ring(7, 0.09, 0.012, [0.055, 0.026, 0.072], 0.4, '#ffffff', [4, 3]), // middle petals
+      ...ring(7, 0.12, 0.0, [0.062, 0.02, 0.08], 0.1, '#ffffff', [4, 3]), // outer petals
+    ]),
+    0.5,
+    1.05,
+  );
 
 const tulipHead = () =>
-  merge([
-    part(new THREE.LatheGeometry(pts([[0, 0], [0.028, 0.01], [0.04, 0.05], [0.046, 0.1], [0.04, 0.15], [0.02, 0.178], [0, 0.14]]), 10)),
-    part(sph(4, 3), [0, 0.006, 0], 0, [0.02, 0.01, 0.02]),
-  ]);
+  shadeVertical(
+    merge([
+      part(
+        new THREE.LatheGeometry(
+          pts([[0, 0], [0.02, 0.006], [0.036, 0.04], [0.046, 0.09], [0.05, 0.13], [0.043, 0.166], [0.026, 0.19], [0.012, 0.172], [0, 0.15]]),
+          12,
+        ),
+      ),
+      part(sph(4, 3), [0, 0.012, 0], 0, [0.018, 0.012, 0.018], '#4a2030'),
+    ]),
+    0.45,
+    1.05,
+  );
 
-const sunflowerHead = () =>
-  merge([
-    part(sph(6, 4), [0, 0.02, 0], 0, [0.035, 0.02, 0.035], '#6b3d12'),
-    ...ring(14, 0.085, 0.0, [0.028, 0.008, 0.07]),
-  ]);
+const sunflowerHead = () => {
+  const seeds: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 26; i++) {
+    const rr = 0.04 * Math.sqrt((i + 1) / 26);
+    const phi = i * 2.39996;
+    seeds.push(part(sph(3, 2), [Math.cos(phi) * rr, 0.024, Math.sin(phi) * rr], 0, [0.0065, 0.0065, 0.0065], '#3a2008'));
+  }
+  return shadeVertical(
+    merge([
+      part(sph(6, 4), [0, 0.02, 0], 0, [0.044, 0.022, 0.044], '#5a3212'),
+      ...seeds,
+      ...ring(21, 0.1, 0.0, [0.03, 0.007, 0.082], 0, '#ffffff', [4, 3]),
+      ...ring(13, 0.066, 0.006, [0.026, 0.008, 0.056], 0.13, '#fff2b0', [4, 3]),
+    ]),
+    0.7,
+    1.0,
+  );
+};
 
 const daisyHead = () =>
   merge([
-    ...ring(12, 0.06, 0.004, [0.012, 0.004, 0.035]),
-    part(sph(5, 4), [0, 0.008, 0], 0, [0.022, 0.014, 0.022], '#ffcc2e'),
+    ...ring(14, 0.064, 0.004, [0.013, 0.004, 0.04], 0, '#ffffff', [4, 3]),
+    part(sph(5, 4), [0, 0.01, 0], 0, [0.024, 0.016, 0.024], '#ffb800'),
+    ...ring(14, 0.02, 0.018, [0.005, 0.005, 0.005], 0.2, '#ffd23a', [3, 2]),
   ]);
 
 const lilyHead = () =>
-  merge([
-    ...ring(6, 0.06, 0.02, [0.02, 0.008, 0.08], 0.3),
-    ...ring(6, 0.03, 0.05, [0.006, 0.006, 0.014], 0.0, ),
-    part(sph(4, 3), [0, 0.07, 0], 0, [0.01, 0.01, 0.01], '#8a4a2a'),
-  ]);
+  shadeVertical(
+    merge([
+      ...ring(6, 0.062, 0.02, [0.022, 0.008, 0.09], 0.3, '#ffffff', [5, 3]),
+      ...ring(6, 0.03, 0.04, [0.016, 0.007, 0.05], 0.0, '#ffffff', [4, 3]),
+      ...ring(6, 0.03, 0.03, [0.006, 0.006, 0.006], 0.0, '#b0506e', [3, 2]), // petal spots
+      ...ring(6, 0.024, 0.07, [0.004, 0.02, 0.004], 0.5, '#8a4a2a', [3, 2]), // stamens
+    ]),
+    0.6,
+    1.05,
+  );
 
 const hydrangeaHead = () => {
   const out: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 22; i++) {
     const phi = i * 2.399;
-    const rr = 0.035 + 0.06 * Math.sqrt(i / 16);
-    const y = 0.03 + 0.04 * (1 - rr / 0.1);
-    out.push(part(sph(4, 3), [Math.cos(phi) * rr, y, Math.sin(phi) * rr], 0, [0.028, 0.028, 0.028]));
+    const rr = 0.04 + 0.065 * Math.sqrt(i / 22);
+    const y = 0.035 + 0.045 * (1 - rr / 0.11);
+    const s = 0.024 + 0.006 * ((i * 37) % 5) / 5;
+    out.push(part(sph(4, 3), [Math.cos(phi) * rr, y, Math.sin(phi) * rr], 0, [s, s, s]));
   }
-  return merge(out);
+  return shadeVertical(merge(out), 0.6, 1.05);
 };
 
 const peonyHead = () =>
-  merge([
-    ...ring(6, 0.03, 0.0, [0.05, 0.03, 0.05]),
-    ...ring(7, 0.075, 0.025, [0.05, 0.03, 0.05], 0.3),
-    ...ring(8, 0.11, 0.05, [0.045, 0.028, 0.045], 0.1),
-    part(sph(5, 4), [0, 0.08, 0], 0, [0.03, 0.025, 0.03], '#ffe3ec'),
-  ]);
+  shadeVertical(
+    merge([
+      ...ring(6, 0.03, 0.0, [0.05, 0.03, 0.05], 0, '#ffffff', [5, 4]),
+      ...ring(7, 0.07, 0.02, [0.052, 0.03, 0.052], 0.3, '#ffffff', [5, 4]),
+      ...ring(8, 0.105, 0.045, [0.046, 0.028, 0.046], 0.1, '#ffffff', [4, 3]),
+      ...ring(9, 0.13, 0.07, [0.038, 0.02, 0.038], 0.5, '#ffffff', [4, 3]),
+      part(sph(5, 4), [0, 0.09, 0], 0, [0.03, 0.026, 0.03], '#ffe3ec'),
+    ]),
+    0.55,
+    1.1,
+  );
 
 const lavenderHead = () => {
   const out: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 7; k++) {
-    out.push(part(sph(4, 3), [0, 0.012 + k * 0.02, 0], 0, [0.02 - k * 0.0012, 0.014, 0.02 - k * 0.0012]));
+  for (let k = 0; k < 8; k++) {
+    const y = 0.012 + k * 0.018;
+    const s = 0.02 - k * 0.0013;
+    out.push(part(sph(4, 3), [0.006, y, 0], 0, [s, 0.013, s]));
+    out.push(part(sph(4, 3), [-0.006, y + 0.008, 0.003], 0, [s, 0.013, s]));
   }
-  return merge(out);
+  return shadeVertical(merge(out), 0.7, 1.1);
 };
 
 const bluebellHead = () => {
-  const bell = new THREE.LatheGeometry(pts([[0, 0], [0.012, -0.002], [0.02, -0.02], [0.017, -0.04], [0.008, -0.05], [0, -0.05]]), 8);
+  const bell = new THREE.LatheGeometry(pts([[0, 0], [0.012, -0.002], [0.02, -0.02], [0.018, -0.04], [0.01, -0.052], [0, -0.054]]), 10);
   const out: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    out.push(part(bell, [Math.sin(a) * 0.02, 0, Math.cos(a) * 0.02], a, [1, 1, 1]));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.4;
+    out.push(part(bell, [Math.sin(a) * 0.022, 0, Math.cos(a) * 0.022], a, [1, 1, 1]));
   }
-  return merge(out);
+  return shadeVertical(merge(out), 0.6, 1.1);
 };
 
 const daffodilHead = () =>
-  merge([
-    part(new THREE.LatheGeometry(pts([[0, 0], [0.012, 0.004], [0.024, 0.03], [0.036, 0.05], [0.032, 0.058], [0, 0.058]]), 10), [0, 0, 0], 0, [1, 1, 1], '#ffb300'),
-    ...ring(6, 0.045, 0.04, [0.012, 0.006, 0.04]),
-  ]);
+  shadeVertical(
+    merge([
+      part(
+        new THREE.LatheGeometry(pts([[0, 0], [0.01, 0.004], [0.022, 0.03], [0.034, 0.052], [0.04, 0.062], [0.034, 0.066], [0.0, 0.06]]), 12),
+        [0, 0, 0],
+        0,
+        [1, 1, 1],
+        '#ff9a00',
+      ),
+      ...ring(6, 0.046, 0.038, [0.014, 0.006, 0.046], 0, '#fff7c2', [4, 3]),
+      ...ring(3, 0.03, 0.03, [0.01, 0.006, 0.02], 0.5, '#ffffff', [4, 3]),
+    ]),
+    0.6,
+    1.05,
+  );
 
 const orchidHead = () =>
-  merge([
-    ...ring(5, 0.035, 0.0, [0.03, 0.006, 0.05]),
-    part(sph(5, 4), [0, 0.004, 0.035], 0, [0.02, 0.012, 0.03], '#ff5fa8'),
-  ]);
+  shadeVertical(
+    merge([
+      ...ring(5, 0.04, 0.012, [0.034, 0.006, 0.054], 0, '#ffffff', [5, 4]),
+      part(sph(5, 4), [0, 0.006, 0.042], 0, [0.022, 0.014, 0.03], '#ffd1ea'),
+      part(sph(4, 3), [0, 0.012, 0.012], 0, [0.012, 0.012, 0.012], '#b8307a'),
+    ]),
+    0.7,
+    1.05,
+  );
 
 const jasmineHead = () => {
   const out: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 14; i++) {
     const phi = i * 2.1;
-    out.push(part(sph(4, 3), [Math.cos(phi) * 0.024, 0.02 + (i % 3) * 0.012, Math.sin(phi) * 0.024], 0, [0.011, 0.011, 0.011]));
+    const y = 0.02 + (i % 3) * 0.012;
+    out.push(part(sph(3, 3), [Math.cos(phi) * 0.026, y, Math.sin(phi) * 0.026], phi, [0.013, 0.004, 0.005]));
+    out.push(part(sph(3, 3), [Math.cos(phi) * 0.026, y, Math.sin(phi) * 0.026], phi + 1.57, [0.013, 0.004, 0.005]));
   }
   return merge(out);
 };
 
 const cherryHead = () =>
-  merge([
-    ...ring(5, 0.025, 0.0, [0.014, 0.004, 0.022]),
-    part(sph(4, 3), [0, 0.004, 0], 0, [0.006, 0.006, 0.006], '#ffe066'),
-  ]);
+  shadeVertical(
+    merge([
+      ...ring(5, 0.028, 0.0, [0.017, 0.004, 0.026], 0, '#ffffff', [5, 3]),
+      ...ring(5, 0.02, 0.002, [0.008, 0.004, 0.01], 0.6, '#ffffff', [3, 2]),
+      ...ring(6, 0.012, 0.008, [0.002, 0.006, 0.002], 0.0, '#ffe066', [3, 2]),
+      part(sph(4, 3), [0, 0.006, 0], 0, [0.007, 0.007, 0.007], '#ffe066'),
+    ]),
+    0.7,
+    1.05,
+  );
 
 const wisteriaHead = () => {
   const out: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 12; i++) {
-    out.push(part(sph(4, 3), [Math.sin(i * 1.7) * 0.012, -0.018 * i, Math.cos(i * 1.7) * 0.012], 0, [0.012 + 0.003 * (i % 3), 0.012, 0.012]));
+  for (let i = 0; i < 16; i++) {
+    const s = 0.014 - i * 0.0005;
+    out.push(part(sph(4, 3), [Math.sin(i * 1.7) * 0.014, -0.016 * i, Math.cos(i * 1.7) * 0.014], 0, [s + 0.003 * (i % 3), s, s]));
   }
-  return merge(out);
+  return shadeVertical(merge(out), 0.7, 1.05);
 };
 
-const boxwoodHead = () => merge([part(sph(6, 5), [0, 0, 0], 0, [0.2, 0.18, 0.2])]);
+const boxwoodHead = () =>
+  shadeVertical(
+    merge([
+      part(sph(6, 5), [0, 0, 0], 0, [0.2, 0.18, 0.2]),
+      part(sph(5, 4), [0.12, -0.02, 0.06], 0, [0.12, 0.12, 0.12]),
+      part(sph(5, 4), [-0.1, -0.02, -0.07], 0, [0.12, 0.11, 0.12]),
+    ]),
+    0.6,
+    1.1,
+  );
 
 const STEM = merge([
   (() => {
-    const c = new THREE.CylinderGeometry(0.008, 0.011, 1, 5, 1);
+    const c = new THREE.CylinderGeometry(0.009, 0.014, 1, 6, 1);
     c.translate(0, 0.5, 0);
-    return part(c, [0, 0, 0], 0, [1, 1, 1], '#4d8a3a');
+    return shadeVertical(part(c, [0, 0, 0], 0, [1, 1, 1], '#4d8a3a'), 0.7, 1.0);
   })(),
-  part(sph(5, 3), [0.03, 0.45, 0], 0.5, [0.03, 0.006, 0.075], '#5fa84a'),
-  part(sph(5, 3), [-0.03, 0.62, 0], -0.5, [0.03, 0.006, 0.075], '#5fa84a'),
+  part(sph(5, 3), [0.036, 0.34, 0], 0.55, [0.036, 0.007, 0.095], '#5fa84a'),
+  part(sph(5, 3), [-0.034, 0.5, 0], -0.55, [0.036, 0.007, 0.095], '#6cb84a'),
+  part(sph(5, 3), [0.03, 0.66, 0], 0.9, [0.028, 0.006, 0.07], '#5fa84a'),
 ]);
 
 // ---------- Shared materials ----------
 
-const headMat = new THREE.MeshStandardMaterial({
+const headMat = new THREE.MeshPhysicalMaterial({
   vertexColors: true,
-  roughness: 0.5,
+  roughness: 0.4,
+  metalness: 0,
+  sheen: 0.6,
+  sheenRoughness: 0.45,
+  sheenColor: new THREE.Color('#ffd0e0'),
+  clearcoat: 0.3,
+  clearcoatRoughness: 0.35,
   side: THREE.DoubleSide,
   emissive: new THREE.Color('#3a0f1f'),
   emissiveIntensity: 0.18,
 });
 swayMaterial(headMat, 'head', 0.12);
 
-const stemMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+const stemMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
 swayMaterial(stemMat, 'stem', 0.12);
 
 // ---------- Flower catalogue ----------
@@ -268,6 +374,7 @@ const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _m = new THREE.Matrix4();
+const _c = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
@@ -292,7 +399,10 @@ export function createBatch(d: FlowerDef, spots: FlowerSpot[], withStem: boolean
     _s.setScalar(sp.s);
     _m.compose(_p, _q, _s);
     heads.setMatrixAt(i, _m);
-    heads.setColorAt(i, sp.color);
+    // Small per-flower brightness variation so beds don't look copy-pasted.
+    const j = 0.9 + 0.2 * (Math.abs(Math.sin(i * 12.9898 + sp.x * 3.7 + sp.z * 1.3) * 43758.5453) % 1);
+    _c.copy(sp.color).multiplyScalar(j);
+    heads.setColorAt(i, _c);
   });
   heads.instanceMatrix.needsUpdate = true;
   if (stems) stems.instanceMatrix.needsUpdate = true;
