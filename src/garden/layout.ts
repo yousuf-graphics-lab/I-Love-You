@@ -148,7 +148,7 @@ export function buildWorld(): World {
     bushes.push({ x, y: rad * 0.45, z, r: rad, color: pick(['#3f8a3f', '#4f9a45', '#2f7236', '#5aa85a'], r) });
   }
 
-  const BLADES = 24000;
+  const BLADES = 9000;
   const grass = new Float32Array(BLADES * 5);
   let gi = 0;
   for (let tries = 0; tries < BLADES * 3 && gi < BLADES; tries++) {
@@ -195,25 +195,26 @@ export function buildWorld(): World {
       const sy = t.h * 0.7 + r() * t.h * 0.2;
       const sz = t.z;
       branches.push({ x: sx, y: sy, z: sz, dx, dy, dz, len, r: 0.085 });
-      for (let k = 0; k < 9; k++) {
+      for (let k = 0; k < 15; k++) {
         const tt = 0.3 + r() * 0.7;
         const px = sx + dx * len * tt + (r() - 0.5) * 1.6;
         const py = sy + dy * len * tt + r() * 0.7 - 0.1;
         const pz = sz + dz * len * tt + (r() - 0.5) * 1.6;
-        push(spots, 'cherry', px, pz, py, 1.45 + r() * 0.5, r);
+        push(spots, 'cherry', px, pz, py, 2.1 + r() * 0.7, r);
       }
     }
   }
 
+  // 14 garden flower types (roses come in four colours and count as one type).
   const bedKeys = [
     'rose', 'whiteRose', 'pinkRose', 'blueRose', 'tulip', 'sunflower', 'daisy', 'lily',
-    'hydrangea', 'peony', 'lavender', 'bluebell', 'daffodil', 'orchid', 'jasmine', 'cherry', 'boxwood',
+    'hydrangea', 'peony', 'lavender', 'bluebell', 'daffodil', 'orchid', 'jasmine', 'cherry', 'wisteria',
   ];
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 6; round++) {
     for (const key of bedKeys) {
       const d = DEFS[key];
       const isLav = key === 'lavender';
-      const count = isLav ? 110 : key === 'cherry' ? 70 : 48;
+      const count = isLav ? 110 : key === 'cherry' ? 80 : 60;
       // Find a free patch centre.
       let cx = 0;
       let cz = 0;
@@ -238,6 +239,22 @@ export function buildWorld(): World {
         placed++;
       }
     }
+  }
+
+  // Ground cover: scatter the flower types across every open patch of the forest
+  // so the floor reads as a flower meadow rather than grass.
+  const meadowKeys = bedKeys.filter((k) => k !== 'wisteria');
+  let meadow = 0;
+  for (let t = 0; t < 40000 && meadow < 6000; t++) {
+    const a = r() * Math.PI * 2;
+    const dd = 28 + Math.sqrt(r()) * 70;
+    const x = Math.cos(a) * dd;
+    const z = Math.sin(a) * dd;
+    if (isBlocked(x, z)) continue;
+    const key = pick(meadowKeys, r);
+    const d = DEFS[key];
+    push(spots, key, x, z, between(r, d.hRange[0] * 0.7, d.hRange[1] * 0.9), between(r, d.sRange[0], d.sRange[1]), r);
+    meadow++;
   }
 
   // Wisteria hangs from the canopy edges of the nearest trees.

@@ -240,9 +240,9 @@ function Ground() {
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const cols = new Float32Array(pos.count * 3);
-    const dark = new THREE.Color('#4f9a4a');
-    const light = new THREE.Color('#9ccf6a');
-    const base = new THREE.Color('#6fae52');
+    const dark = new THREE.Color('#6f9a55');
+    const light = new THREE.Color('#b5d48a');
+    const base = new THREE.Color('#8fb36a');
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
