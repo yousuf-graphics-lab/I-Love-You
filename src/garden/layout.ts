@@ -17,7 +17,19 @@ export interface Blob {
   color: string;
 }
 
+export interface Branch {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dy: number;
+  dz: number;
+  len: number;
+  r: number;
+}
+
 export interface World {
+  branches: Branch[];
   paths: THREE.BufferGeometry[];
   isBlocked: (x: number, z: number) => boolean;
   trees: Tree[];
@@ -109,7 +121,7 @@ export function buildWorld(): World {
   const tops: THREE.Vector3[] = [];
   for (const t of trees) {
     tops.push(new THREE.Vector3(t.x, t.h + 2.2, t.z));
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 12; i++) {
       const ang = r() * Math.PI * 2;
       const rad = Math.sqrt(r());
       const green = r() < 0.14;
@@ -168,6 +180,30 @@ export function buildWorld(): World {
     };
     (map[key] ??= []).push(sp);
   };
+
+  // ----- Sakura branches: each tree gets arching branches covered in blossoms ----
+  const branches: Branch[] = [];
+  for (const t of trees) {
+    for (let b = 0; b < 5; b++) {
+      const az = r() * Math.PI * 2;
+      const el = 0.3 + r() * 0.5;
+      const dx = Math.cos(az) * Math.cos(el);
+      const dy = Math.sin(el);
+      const dz = Math.sin(az) * Math.cos(el);
+      const len = 2.4 + r() * 1.8;
+      const sx = t.x;
+      const sy = t.h * 0.7 + r() * t.h * 0.2;
+      const sz = t.z;
+      branches.push({ x: sx, y: sy, z: sz, dx, dy, dz, len, r: 0.085 });
+      for (let k = 0; k < 9; k++) {
+        const tt = 0.3 + r() * 0.7;
+        const px = sx + dx * len * tt + (r() - 0.5) * 1.6;
+        const py = sy + dy * len * tt + r() * 0.7 - 0.1;
+        const pz = sz + dz * len * tt + (r() - 0.5) * 1.6;
+        push(spots, 'cherry', px, pz, py, 1.45 + r() * 0.5, r);
+      }
+    }
+  }
 
   const bedKeys = [
     'rose', 'whiteRose', 'pinkRose', 'blueRose', 'tulip', 'sunflower', 'daisy', 'lily',
@@ -317,6 +353,7 @@ export function buildWorld(): World {
   }
 
   return {
+    branches,
     paths,
     isBlocked,
     trees,

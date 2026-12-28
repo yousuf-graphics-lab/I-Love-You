@@ -333,12 +333,29 @@ function Trees({ world }: { world: World }) {
       bushes.setColorAt(i, c.set(b.color));
     });
     bushes.instanceMatrix.needsUpdate = true;
-    return { trunks, canopy, bushes };
+
+    // Sakura branches: thin arching limbs that carry the blossom clusters.
+    const brGeo = new THREE.CylinderGeometry(0.7, 1, 1, 5);
+    brGeo.translate(0, 0.5, 0);
+    const branches = new THREE.InstancedMesh(brGeo, new THREE.MeshStandardMaterial({ color: '#4a2f2a', roughness: 0.95 }), world.branches.length);
+    const up = new THREE.Vector3(0, 1, 0);
+    const dir = new THREE.Vector3();
+    world.branches.forEach((b, i) => {
+      dir.set(b.dx, b.dy, b.dz).normalize();
+      q.setFromUnitVectors(up, dir);
+      p.set(b.x, b.y, b.z);
+      s.set(b.r, b.len, b.r);
+      m.compose(p, q, s);
+      branches.setMatrixAt(i, m);
+    });
+    branches.instanceMatrix.needsUpdate = true;
+    return { trunks, canopy, bushes, branches };
   }, [world]);
 
   return (
     <>
       <primitive object={objs.trunks} />
+      <primitive object={objs.branches} />
       <primitive object={objs.canopy} />
       <primitive object={objs.bushes} />
     </>

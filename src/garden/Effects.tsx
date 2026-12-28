@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { part, merge } from './flowers';
+import { part, merge, sakuraPetal } from './flowers';
 import { swayMaterial, windTime } from './sway';
 import { mulberry32, radialTexture, pick } from './utils';
 import type { World } from './layout';
@@ -105,40 +105,55 @@ export function Butterflies() {
   return <primitive object={mesh} />;
 }
 
-const PETAL_COLORS = ['#ffc2dc', '#ffd6e8', '#ff9ccb', '#ffffff', '#ffb3d1'];
+const PETAL_COLORS = ['#ffd0e2', '#ffc2da', '#fff0f6', '#ffb3cf', '#ffe2ec'];
 
-/** Petals drifting down from the cherry canopies and hanging in the air. */
+/**
+ * Sakura petal shower ("pata jhora"): petals drift from the blossom trees, flutter
+ * side to side, catch gusts of wind, then settle on the grass until they fade away.
+ */
 export function FallingPetals({ world }: { world: World }) {
   const { mesh, sim, spawn } = useMemo(() => {
     const r = mulberry32(31337);
-    const N = 480;
-    const geo = new THREE.PlaneGeometry(0.16, 0.11);
-    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, side: THREE.DoubleSide, emissive: new THREE.Color('#3a1a28'), emissiveIntensity: 0.2 });
+    const N = 900;
+    const geo = sakuraPetal(0.075, 0.07, 0);
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.55,
+      side: THREE.DoubleSide,
+      emissive: new THREE.Color('#4a1e30'),
+      emissiveIntensity: 0.22,
+    });
     const im = new THREE.InstancedMesh(geo, mat, N);
     const sim = {
       p: new Float32Array(N * 3),
       v: new Float32Array(N),
-      rot: new Float32Array(N * 3),
+      ry: new Float32Array(N),
       spin: new Float32Array(N),
       ph: new Float32Array(N),
+      life: new Float32Array(N),
+      landed: new Uint8Array(N),
+      scale: new Float32Array(N),
     };
     const spawn = (i: number, first: boolean) => {
-      if (r() < 0.7 && world.tops.length > 0) {
+      if (r() < 0.8 && world.tops.length > 0) {
         const t = pick(world.tops, r);
-        sim.p[i * 3] = t.x + (r() - 0.5) * 5;
-        sim.p[i * 3 + 1] = first ? 0.3 + r() * (t.y - 0.5) : t.y - r() * 1.2;
-        sim.p[i * 3 + 2] = t.z + (r() - 0.5) * 5;
+        const a = r() * Math.PI * 2;
+        const d = Math.sqrt(r()) * 5;
+        sim.p[i * 3] = t.x + Math.cos(a) * d;
+        sim.p[i * 3 + 1] = first ? 0.5 + r() * (t.y - 0.5) : t.y - r() * 1.0;
+        sim.p[i * 3 + 2] = t.z + Math.sin(a) * d;
       } else {
         sim.p[i * 3] = (r() - 0.5) * 120;
-        sim.p[i * 3 + 1] = first ? 0.5 + r() * 7 : 8 + r() * 2;
+        sim.p[i * 3 + 1] = first ? 1 + r() * 8 : 9 + r() * 2;
         sim.p[i * 3 + 2] = (r() - 0.5) * 120;
       }
-      sim.v[i] = 0.35 + r() * 0.35;
-      sim.rot[i * 3] = r() * 6.28;
-      sim.rot[i * 3 + 1] = r() * 6.28;
-      sim.rot[i * 3 + 2] = r() * 6.28;
-      sim.spin[i] = (r() - 0.5) * 2.5;
-      sim.ph[i] = r() * 6.28;
+      sim.v[i] = 0.5 + r() * 0.5;
+      sim.ry[i] = r() * Math.PI * 2;
+      sim.spin[i] = (r() - 0.5) * 1.6;
+      sim.ph[i] = r() * Math.PI * 2;
+      sim.life[i] = 14 + r() * 12;
+      sim.landed[i] = 0;
+      sim.scale[i] = 0.8 + r() * 0.4;
     };
     const c = new THREE.Color();
     for (let i = 0; i < N; i++) {
@@ -150,17 +165,35 @@ export function FallingPetals({ world }: { world: World }) {
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
+    // Gusts: slow waves of stronger wind that push the petals sideways.
+    const gust = Math.pow(Math.max(0, Math.sin(t * 0.21) * 0.7 + Math.sin(t * 0.53 + 1.3) * 0.3), 2) * 2.2;
     const dummy = new THREE.Object3D();
     const N = sim.v.length;
     for (let i = 0; i < N; i++) {
-      sim.p[i * 3 + 1] -= sim.v[i] * dt;
-      sim.p[i * 3] += Math.sin(t * 0.7 + sim.ph[i]) * 0.5 * dt;
-      sim.p[i * 3 + 2] += Math.cos(t * 0.5 + sim.ph[i]) * 0.4 * dt;
-      sim.rot[i * 3] += sim.spin[i] * dt;
-      sim.rot[i * 3 + 1] += sim.spin[i] * 0.6 * dt;
-      if (sim.p[i * 3 + 1] < 0.12) spawn(i, false);
-      dummy.position.set(sim.p[i * 3], sim.p[i * 3 + 1], sim.p[i * 3 + 2]);
-      dummy.rotation.set(sim.rot[i * 3], sim.rot[i * 3 + 1], sim.rot[i * 3 + 2]);
+      const ph = sim.ph[i];
+      sim.life[i] -= dt;
+      if (sim.landed[i]) {
+        // Resting petals fade out gently near the end of their life.
+        dummy.position.set(sim.p[i * 3], 0.025, sim.p[i * 3 + 2]);
+        dummy.rotation.set(0, sim.ry[i], 0);
+        dummy.scale.setScalar(sim.scale[i] * Math.min(1, Math.max(0, sim.life[i] / 2)));
+        if (sim.life[i] <= 0) spawn(i, false);
+      } else {
+        const flutter = Math.sin(t * 2.1 + ph);
+        sim.p[i * 3] += (Math.sin(t * 0.9 + ph) * 0.5 + gust) * dt;
+        sim.p[i * 3 + 2] += Math.cos(t * 0.7 + ph) * 0.45 * dt;
+        sim.p[i * 3 + 1] -= sim.v[i] * (1 + 0.35 * flutter) * dt;
+        sim.ry[i] += sim.spin[i] * dt;
+        dummy.position.set(sim.p[i * 3], sim.p[i * 3 + 1], sim.p[i * 3 + 2]);
+        // Tilted while falling so each petal tumbles like a real one.
+        dummy.rotation.set(1.25 + 0.45 * flutter, sim.ry[i], 0.55 * Math.sin(t * 1.7 + ph));
+        dummy.scale.setScalar(sim.scale[i]);
+        if (sim.p[i * 3 + 1] < 0.05) {
+          sim.landed[i] = 1;
+          sim.p[i * 3 + 1] = 0.025;
+        }
+        if (sim.life[i] <= 0) spawn(i, false);
+      }
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }

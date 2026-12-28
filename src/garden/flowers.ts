@@ -257,16 +257,49 @@ const jasmineHead = () => {
   return merge(out);
 };
 
+/**
+ * A notched sakura petal lying flat in the XZ plane, base at the origin, tip along +z.
+ * Gently cupped so it catches light like a real petal.
+ */
+export function sakuraPetal(len: number, w: number, lift = 0): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(w * 0.95, len * 0.12, w * 0.8, len * 0.98, w * 0.26, len);
+  s.quadraticCurveTo(w * 0.08, len * 0.86, 0, len * 0.9);
+  s.quadraticCurveTo(-w * 0.08, len * 0.86, -w * 0.26, len);
+  s.bezierCurveTo(-w * 0.8, len * 0.98, -w * 0.95, len * 0.12, 0, 0);
+  const g = new THREE.ShapeGeometry(s, 8);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    pos.setXYZ(i, x, lift + 0.35 * w * (x / w) * (x / w), y); // (x, y) -> (x, height, z)
+  }
+  // The swap above flips winding; reverse triangles so normals point up.
+  const idx = g.index!;
+  for (let i = 0; i < idx.count; i += 3) {
+    const t = idx.getX(i + 1);
+    idx.setX(i + 1, idx.getX(i + 2));
+    idx.setX(i + 2, t);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+const SAKURA_PETAL = sakuraPetal(0.04, 0.036, 0);
+
 const cherryHead = () =>
   shadeVertical(
     merge([
-      ...ring(5, 0.028, 0.0, [0.017, 0.004, 0.026], 0, '#ffffff', [5, 3]),
-      ...ring(5, 0.02, 0.002, [0.008, 0.004, 0.01], 0.6, '#ffffff', [3, 2]),
-      ...ring(6, 0.012, 0.008, [0.002, 0.006, 0.002], 0.0, '#ffe066', [3, 2]),
-      part(sph(4, 3), [0, 0.006, 0], 0, [0.007, 0.007, 0.007], '#ffe066'),
+      ...Array.from({ length: 5 }, (_, i) => part(SAKURA_PETAL, [0, 0.002, 0], (i / 5) * Math.PI * 2 + 0.3, [1, 1, 1], '#ffffff')),
+      ...Array.from({ length: 5 }, (_, i) =>
+        part(SAKURA_PETAL, [0, 0.004, 0], (i / 5) * Math.PI * 2 + 0.9, [0.62, 1, 0.62], '#fff4f8'),
+      ),
+      ...ring(7, 0.012, 0.008, [0.0022, 0.007, 0.0022], 0.0, '#ffe066', [3, 2]),
+      part(sph(4, 3), [0, 0.008, 0], 0, [0.007, 0.007, 0.007], '#ffd84a'),
     ]),
     0.7,
-    1.05,
+    1.06,
   );
 
 const wisteriaHead = () => {
@@ -361,7 +394,7 @@ export const DEFS: Record<string, FlowerDef> = {
   daffodil: def('daffodil', 'Daffodil', daffodilHead(), true, ['#ffe14d', '#fff06b', '#ffd23a'], [0.45, 0.7], [1.1, 1.4]),
   orchid: def('orchid', 'Orchid', orchidHead(), true, ['#ff8fd8', '#ffffff', '#c48bff'], [0.5, 0.7], [1.1, 1.4]),
   jasmine: def('jasmine', 'Jasmine', jasmineHead(), true, ['#ffffff', '#fffbe6'], [0.25, 0.45], [1.6, 2.2]),
-  cherry: def('cherry', 'Cherry Blossom', cherryHead(), false, ['#ffc2dc', '#ffdbe9', '#ff9ccb', '#ffffff'], [0.03, 0.06], [1.0, 1.6]),
+  cherry: def('cherry', 'Sakura Blossom', cherryHead(), false, ['#ffd6e4', '#ffc4da', '#fff0f5', '#ffb8d0', '#ffe0ea'], [0.03, 0.06], [1.4, 1.9]),
   wisteria: def('wisteria', 'Wisteria', wisteriaHead(), false, ['#b58cff', '#a077ff', '#c9a6ff'], [0.9, 1.2], [1.6, 2.2]),
   boxwood: def('boxwood', 'Greenery', boxwoodHead(), false, ['#2f6e3a', '#3d8a48', '#25592f', '#4a9a52'], [0.12, 0.2], [1.0, 1.4]),
 };
