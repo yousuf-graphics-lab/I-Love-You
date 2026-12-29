@@ -124,8 +124,7 @@ export function buildWorld(): World {
     for (let i = 0; i < 12; i++) {
       const ang = r() * Math.PI * 2;
       const rad = Math.sqrt(r());
-      const green = r() < 0.14;
-      const color = green ? pick(['#7fb86a', '#9ccf7e'], r) : r() < 0.7 ? pick(['#ffb7d0', '#ff9ec4', '#ffd1e3'], r) : pick(['#ffffff', '#ffeef5'], r);
+      const color = r() < 0.75 ? pick(['#ffb7d0', '#ff9ec4', '#ffd1e3', '#ffc4dc'], r) : pick(['#ffffff', '#ffeef5'], r);
       blobs.push({
         x: t.x + Math.cos(ang) * rad * 2.9,
         y: t.h + 1.5 + (r() - 0.35) * 2.2,
@@ -145,7 +144,7 @@ export function buildWorld(): World {
     const z = Math.sin(a) * d;
     if (isBlocked(x, z)) continue;
     const rad = 0.7 + r() * 0.6;
-    bushes.push({ x, y: rad * 0.45, z, r: rad, color: pick(['#3f8a3f', '#4f9a45', '#2f7236', '#5aa85a'], r) });
+    bushes.push({ x, y: rad * 0.45, z, r: rad, color: pick(['#ffb3cf', '#f6c6e0', '#e9d5ff', '#ffffff', '#ff9ec4'], r) });
   }
 
   const BLADES = 9000;
@@ -200,7 +199,7 @@ export function buildWorld(): World {
         const px = sx + dx * len * tt + (r() - 0.5) * 1.6;
         const py = sy + dy * len * tt + r() * 0.7 - 0.1;
         const pz = sz + dz * len * tt + (r() - 0.5) * 1.6;
-        push(spots, 'cherry', px, pz, py, 2.1 + r() * 0.7, r);
+        push(spots, 'cherry', px, pz, py, 3 + r() * 0.8, r);
       }
     }
   }

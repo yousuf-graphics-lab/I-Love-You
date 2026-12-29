@@ -346,7 +346,7 @@ const headMat = new THREE.MeshPhysicalMaterial({
   clearcoatRoughness: 0.35,
   side: THREE.DoubleSide,
   emissive: new THREE.Color('#3a0f1f'),
-  emissiveIntensity: 0.18,
+  emissiveIntensity: 0.3,
 });
 swayMaterial(headMat, 'head', 0.12);
 

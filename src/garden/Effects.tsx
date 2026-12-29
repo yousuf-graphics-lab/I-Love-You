@@ -114,8 +114,8 @@ const PETAL_COLORS = ['#ffd0e2', '#ffc2da', '#fff0f6', '#ffb3cf', '#ffe2ec'];
 export function FallingPetals({ world }: { world: World }) {
   const { mesh, sim, spawn } = useMemo(() => {
     const r = mulberry32(31337);
-    const N = 900;
-    const geo = sakuraPetal(0.075, 0.07, 0);
+    const N = 1400;
+    const geo = sakuraPetal(0.13, 0.12, 0);
     const mat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       roughness: 0.55,
@@ -135,18 +135,12 @@ export function FallingPetals({ world }: { world: World }) {
       scale: new Float32Array(N),
     };
     const spawn = (i: number, first: boolean) => {
-      if (r() < 0.8 && world.tops.length > 0) {
-        const t = pick(world.tops, r);
-        const a = r() * Math.PI * 2;
-        const d = Math.sqrt(r()) * 5;
-        sim.p[i * 3] = t.x + Math.cos(a) * d;
-        sim.p[i * 3 + 1] = first ? 0.5 + r() * (t.y - 0.5) : t.y - r() * 1.0;
-        sim.p[i * 3 + 2] = t.z + Math.sin(a) * d;
-      } else {
-        sim.p[i * 3] = (r() - 0.5) * 120;
-        sim.p[i * 3 + 1] = first ? 1 + r() * 8 : 9 + r() * 2;
-        sim.p[i * 3 + 2] = (r() - 0.5) * 120;
-      }
+      // Petals start across the whole garden in the camera's view, high up, and drift down.
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r()) * 70;
+      sim.p[i * 3] = Math.cos(a) * d;
+      sim.p[i * 3 + 1] = first ? 2 + r() * 11 : 11 + r() * 2;
+      sim.p[i * 3 + 2] = Math.sin(a) * d;
       sim.v[i] = 0.5 + r() * 0.5;
       sim.ry[i] = r() * Math.PI * 2;
       sim.spin[i] = (r() - 0.5) * 1.6;

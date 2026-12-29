@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, Sparkles } from '@react-three/drei';
 import { DEFS, createBatch, type FlowerBatch } from './flowers';
 import { buildWorld, CIRCLE_RADIUS, type World } from './layout';
-import { Butterflies, FallingPetals, Fireflies, GrassField, WindClock } from './Effects';
+import { Butterflies, FallingPetals, Fireflies, WindClock } from './Effects';
 import { CAMERA_POSES, subscribeCamera, type CamCommand } from './cameraBus';
 import { FLOWER_MESSAGES, SECRET_HEART_MESSAGE, SECRET_MESSAGES } from '../messages';
 import { radialTexture } from './utils';
@@ -81,7 +81,6 @@ function Scene({ onMessage, onReady }: GardenProps) {
       <FinaleHeart world={world} batches={finaleBatches} />
       <SecretSparkles world={world} />
 
-      <GrassField world={world} />
       <Butterflies />
       <FallingPetals world={world} />
       <Fireflies />
@@ -240,9 +239,9 @@ function Ground() {
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const cols = new Float32Array(pos.count * 3);
-    const dark = new THREE.Color('#6f9a55');
-    const light = new THREE.Color('#b5d48a');
-    const base = new THREE.Color('#8fb36a');
+    const dark = new THREE.Color('#6b4a44');
+    const light = new THREE.Color('#b08a80');
+    const base = new THREE.Color('#8a6259');
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
